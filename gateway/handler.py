@@ -9,7 +9,6 @@ from Crypto.PublicKey import RSA
 from Crypto.Signature import pkcs1_15
 from Crypto.Hash import SHA1
 
-
 import config
 from client.http import send_request
 from utils.db import DatabaseStorage
@@ -83,6 +82,7 @@ async def handle_payout(data: PaymentRequest):
         "response": response,
         "processing_url": processing_url
     }
+
     return response_handler(payout_data)
 
 
@@ -122,20 +122,19 @@ async def handle_status(data: GatewayStatus):
 
 async def handle_callback(data: GatewayCallback):
     raw_data = data.model_dump(exclude_none=True)
-    print(raw_data)
     logger.info(f"Gateway callback body: {raw_data}")
     bearer_token, api_key = db.get_token(raw_data.get("merOrdId"))
+    gateway_signature = raw_data.get("signMsg")
     sign_type = raw_data.get("signType")
+
     if sign_type == "MD5":
         signature = gateway_signature_md5(raw_data, api_key)
-        print(signature)
-        verified = signature == raw_data.get("signMsg")
+        verified = signature == gateway_signature
     else:
-        verified = gateway_signature_rsa(raw_data, api_key, sign_verify=True)
+        verified = gateway_signature_rsa(raw_data, api_key, gateway_signature)
 
     if bearer_token and verified:
         gateway_token, callback_body = gateway_callback_body(raw_data)
-
         secure_data = merchant_token_encrypt(bearer_token, config.SIGN_KEY)
         jwt_payload = {
             **callback_body,
@@ -191,9 +190,7 @@ def gateway_signature_md5(data: dict, api_key: str) -> str | bool:
             return False
 
 
-
-def gateway_signature_rsa(data: dict, api_key: str, sign_verify=False) -> str | bool:
-        data.pop("signMsg", None)
+def gateway_signature_rsa(data: dict, api_key: str, gateway_signature=None) -> str | bool:
         params = [(k, str(v)) for k, v in data.items() if v not in (None, "")]
         params.sort(key=lambda x: x[0])
         base_str = "&".join(f"{k}={v}" for k, v in params)
@@ -201,9 +198,9 @@ def gateway_signature_rsa(data: dict, api_key: str, sign_verify=False) -> str | 
         key = RSA.import_key(api_key)
         sha_hash = SHA1.new(base_str.encode("utf-8"))
 
-        if sign_verify:
+        if gateway_signature:
             try:
-                signature = base64.b64decode(data["signMsg"])
+                signature = base64.b64decode(gateway_signature)
                 pkcs1_15.new(key).verify(sha_hash, signature)
                 return True
             except (ValueError, TypeError):

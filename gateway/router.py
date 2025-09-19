@@ -31,6 +31,5 @@ async def status(data: GatewayStatus):
 
 @router.post("/callback")
 async def callback(data: GatewayCallback = Depends(GatewayCallback.as_form)):
-    print(data) #TEMP!!!
     return await handle_callback(data)
 

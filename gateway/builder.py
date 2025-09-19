@@ -9,7 +9,7 @@ import config
 
 API_VERSION = "v3"
 SIGN_TYPE = "MD5"
-RESP_TYPE = "02
+RESP_TYPE = "02"
 
 API_PAYOUT_VERSION = "v4"
 SIGN_PAYOUT_TYPE = "RSA"
@@ -193,7 +193,7 @@ def payee_params(customer_data: dict, bank_account_data) -> str:
 
 def additional_bank_params(customer_data: dict, bank_account_data) -> str:
     params = {
-        "IFSC": bank_account_data.get("ifsc_code", ""),
+        "ifsc": bank_account_data.get("ifsc_code", ""),
         "method": "IMPS",
         "name": customer_data.get("first_name", ""),
         "email": customer_data.get("email", ""),

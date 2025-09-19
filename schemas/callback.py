@@ -8,6 +8,7 @@ class GatewayCallback(BaseModel):
     merOrdId: str
     signType: str
     signMsg: str
+    sysOrdId: str
 
     tradeStatus: str | None = None
     merOrdAmt: str | None = None
@@ -27,7 +28,7 @@ class GatewayCallback(BaseModel):
         merOrdId: str = Form(...),
         signType: str = Form(...),
         signMsg: str = Form(...),
-
+        sysOrdId: str = Form(...),
         tradeStatus: str | None = Form(None),
         merOrdAmt: str | None = Form(None),
         userIp: str | None = Form(None),
@@ -41,7 +42,8 @@ class GatewayCallback(BaseModel):
     ):
         return cls(
             merId=merId, merOrdId=merOrdId, signType=signType, signMsg=signMsg,
-            tradeStatus=tradeStatus, merOrdAmt=merOrdAmt, userIp=userIp, payType=payType,
-            bankCode=bankCode, remark=remark, respType=respType, returnUrl=returnUrl,
-            notifyUrl=notifyUrl, version=version
+            sysOrdId=sysOrdId, tradeStatus=tradeStatus, merOrdAmt=merOrdAmt,
+            userIp=userIp, payType=payType, bankCode=bankCode, remark=remark,
+            respType=respType, returnUrl=returnUrl, notifyUrl=notifyUrl,
+            version=version
         )
